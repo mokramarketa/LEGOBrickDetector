@@ -13,17 +13,18 @@ def rescaleFrame(img):
 def blurImg(img):
     return cv.GaussianBlur(img, (7,7), 0)
 
-def convertToFSV(img):
+def convertToHSV(img):
     return cv.cvtColor(img, cv.COLOR_BGR2HSV)
 
 def showImg(img):
     cv.imshow('Blocks', img)
     cv.waitKey(0)
+    cv.destroyAllWindows()
 
 def detect(img):    
     img = rescaleFrame(img)
     img = blurImg(img)
-    img = convertToFSV(img)
+    img = convertToHSV(img)
     showImg(img)
 
 # read img
