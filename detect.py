@@ -39,13 +39,15 @@ def createMask(s, v):
 def detect(img):    
     img = rescaleFrame(img)
     img = blurImg(img)
-    # showImg(img)
+    showImg(img)
     img = convertToHSV(img)
     s, v = splitChanels(img)
     mask = createMask(s, v)
+    contours, hierarchies = cv.findContours(mask, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)
+    print(f'{len(contours)} brick(s) found!')
 
 # read img
-img = cv.imread('./images/img1.jpg')
+img = cv.imread('./images/img3.jpg')
 
 # detect LEGO bricks
 detect(img)    
