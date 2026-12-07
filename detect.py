@@ -33,7 +33,6 @@ def createMask(s, v):
     threshold, mask1 = cv.threshold(s, 75, 255, cv.THRESH_BINARY)
     threshold, mask2 = cv.threshold(v, 170, 255, cv.THRESH_BINARY_INV)
     mask = cv.bitwise_or(mask1, mask2)
-    showImg(mask)
     return mask
 
 def detect(img):    
