@@ -36,13 +36,12 @@ def createMask(s, v):
     return mask
 
 def detect(img):    
-    img = rescaleFrame(img)
-    img = blurImg(img)
-    showImg(img)
-    img = convertToHSV(img)
-    s, v = splitChanels(img)
+    small = rescaleFrame(img)
+    blur = blurImg(small)
+    hsv = convertToHSV(img)
+    s, v = splitChanels(hsv)
     mask = createMask(s, v)
-    contours, hierarchies = cv.findContours(mask, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)
+    contours, hierarchies = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     print(f'{len(contours)} brick(s) found!')
 
 # read img
