@@ -1,47 +1,44 @@
 import cv2 as cv 
 import numpy as np
 
-def rescaleFrame(img):
-    frame = img.shape
+def rescale_img(img):
+    h, w = img.shape[:2]
     width = 800
-    scale = width / frame[1]
-    height = int(frame[0] * scale)
+    scale = width / w
+    height = int(h * scale)
 
     dimensions = (width, height)
 
     return cv.resize(img, dimensions, interpolation=cv.INTER_AREA)
 
-def blurImg(img):
+def blur_img(img):
     return cv.GaussianBlur(img, (7,7), 0)
 
-def convertToHSV(img):
+def convert_to_HSV(img):
     return cv.cvtColor(img, cv.COLOR_BGR2HSV)
 
-def showImg(img):
+def show_img(img):
     cv.imshow('Blocks', img)
     cv.waitKey(0)
     cv.destroyAllWindows()
 
-def splitChanels(img):
-        blank = np.zeros(img.shape[:2], dtype='uint8')
+def split_channels(img):
+    h,s,v = cv.split(img)
+    return s, v
 
-        h,s,v = cv.split(img)
-
-        return s, v
-
-def createMask(s, v):
-    threshold, mask1 = cv.threshold(s, 75, 255, cv.THRESH_BINARY)
-    threshold, mask2 = cv.threshold(v, 170, 255, cv.THRESH_BINARY_INV)
-    mask = cv.bitwise_or(mask1, mask2)
+def create_mask(s, v):
+    _, maskColor = cv.threshold(s, 75, 255, cv.THRESH_BINARY)
+    _, maskDark = cv.threshold(v, 170, 255, cv.THRESH_BINARY_INV)
+    mask = cv.bitwise_or(maskColor, maskDark)
     return mask
 
 def detect(img):    
-    small = rescaleFrame(img)
-    blur = blurImg(small)
-    hsv = convertToHSV(img)
-    s, v = splitChanels(hsv)
-    mask = createMask(s, v)
-    contours, hierarchies = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
+    small = rescale_img(img)
+    blur = blur_img(small)
+    hsv = convert_to_HSV(blur)
+    s, v = split_channels(hsv)
+    mask = create_mask(s, v)
+    contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     print(f'{len(contours)} brick(s) found!')
 
 # read img
