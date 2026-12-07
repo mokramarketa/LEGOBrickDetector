@@ -11,10 +11,10 @@ def rescaleFrame(img):
     return cv.resize(img, dimensions, interpolation=cv.INTER_AREA)
 
 def blurImg(img):
-    return cv.GaussianBlur(img, (7,7), cv.BORDER_DEFAULT)
+    return cv.GaussianBlur(img, (7,7), 0)
 
 def convertToFSV(img):
-    return cv.cvtColor(img, cv.COLOR_BGR2HSV_FULL)
+    return cv.cvtColor(img, cv.COLOR_BGR2HSV)
 
 def showImg(img):
     cv.imshow('Blocks', img)
