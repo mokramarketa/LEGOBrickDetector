@@ -1,8 +1,5 @@
 import cv2 as cv 
 
-# read img
-img = cv.imread('./images/img1.jpg')
-
 def rescaleFrame(img):
     frame = img.shape
     width = 800
@@ -13,10 +10,24 @@ def rescaleFrame(img):
 
     return cv.resize(img, dimensions, interpolation=cv.INTER_AREA)
 
+def blurImg(img):
+    return cv.GaussianBlur(img, (7,7), cv.BORDER_DEFAULT)
+
+def convertToFSV(img):
+    return cv.cvtColor(img, cv.COLOR_BGR2HSV_FULL)
+
 def showImg(img):
     cv.imshow('Blocks', img)
     cv.waitKey(0)
-    
-showImg(img)
-img = rescaleFrame(img)
-showImg(img)
+
+def detect(img):    
+    img = rescaleFrame(img)
+    img = blurImg(img)
+    img = convertToFSV(img)
+    showImg(img)
+
+# read img
+img = cv.imread('./images/img1.jpg')
+
+# detect LEGO bricks
+detect(img)    
