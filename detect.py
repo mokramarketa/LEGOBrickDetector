@@ -32,6 +32,27 @@ def create_mask(s, v):
     mask = cv.bitwise_or(maskColor, maskDark)
     return mask
 
+def clear_contours(contours):
+    clear_contours = []
+    for c in contours:
+        area = cv.contourArea(c)
+        if (area > 500):
+            clear_contours.append(c)
+    return clear_contours        
+
+def draw_contours(img, contours):
+    for c in contours:
+        loc = cv.minAreaRect(c)
+        box = cv.boxPoints(loc)
+        box = np.int32(box)
+        cv.drawContours(img, [box], 0, (255, 255, 255), 2)
+
+        cx, cy = int(loc[0][0]), int(loc[0][1])
+        cv.circle(img, (cx, cy), 5, (0, 0, 255), -1)
+        
+    return img
+
+
 def detect(img):    
     small = rescale_img(img)
     blur = blur_img(small)
@@ -40,6 +61,8 @@ def detect(img):
     mask = create_mask(s, v)
     contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     print(f'{len(contours)} brick(s) found!')
+    contours = clear_contours(contours)
+    show_img(draw_contours(small, contours))
 
 # read img
 img = cv.imread('./images/img3.jpg')
