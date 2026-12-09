@@ -1,5 +1,6 @@
 import cv2 as cv 
 import numpy as np
+from brick import Brick
 
 def rescale_img(img):
     h, w = img.shape[:2]
@@ -41,6 +42,7 @@ def clear_contours(contours):
     return clear_contours        
 
 def draw_contours(img, contours):
+    lowest_points = []
     for c in contours:
         loc = cv.minAreaRect(c)
         box = cv.boxPoints(loc)
@@ -49,8 +51,11 @@ def draw_contours(img, contours):
 
         cx, cy = int(loc[0][0]), int(loc[0][1])
         cv.circle(img, (cx, cy), 5, (0, 0, 255), -1)
+
+        min = tuple(c[c[:, :, 1].argmax()][0])
+        lowest_points.append(min)
         
-    return img
+    return img, lowest_points
 
 
 def detect(img):    
@@ -62,7 +67,8 @@ def detect(img):
     contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     print(f'{len(contours)} brick(s) found!')
     contours = clear_contours(contours)
-    show_img(draw_contours(small, contours))
+    small, lowest_poits = draw_contours(small, contours)
+    show_img(small)
 
 # read img
 img = cv.imread('./images/img3.jpg')
