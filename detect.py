@@ -41,37 +41,43 @@ def clear_contours(contours):
             clear_contours.append(c)
     return clear_contours        
 
-def draw_contours(img, contours):
-    lowest_points = []
+def detect_bricks(contours):
+    bricks = []
     for c in contours:
         loc = cv.minAreaRect(c)
         box = cv.boxPoints(loc)
         box = np.int32(box)
-        cv.drawContours(img, [box], 0, (255, 255, 255), 2)
 
         cx, cy = int(loc[0][0]), int(loc[0][1])
-        cv.circle(img, (cx, cy), 5, (0, 0, 255), -1)
 
-        min = tuple(c[c[:, :, 1].argmax()][0])
-        lowest_points.append(min)
+        bottom = tuple(c[c[:, :, 1].argmax()][0])
+    
+        area = cv.contourArea(c)
+
+        bricks.append(Brick((cx, cy), bottom, area, [box]))
         
-    return img, lowest_points
+    return bricks
 
+def draw_bricks(img, bricks):
+    for b in bricks:
+        cv.drawContours(img, b.box, 0, (255, 255, 255), 2)
+        cv.circle(img, b.center, 5, (0, 0, 255), -1)
 
-def detect(img):    
-    small = rescale_img(img)
+    return img    
+
+def detect(frame):    
+    small = rescale_img(frame)
     blur = blur_img(small)
     hsv = convert_to_HSV(blur)
     s, v = split_channels(hsv)
     mask = create_mask(s, v)
     contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
-    print(f'{len(contours)} brick(s) found!')
     contours = clear_contours(contours)
-    small, lowest_poits = draw_contours(small, contours)
-    show_img(small)
+    return detect_bricks(contours)
 
-# read img
-img = cv.imread('./images/img3.jpg')
-
-# detect LEGO bricks
-detect(img)    
+if __name__ == "__main__":
+    img = cv.imread('./images/img3.jpg')
+    bricks = detect(img)
+    detected = draw_bricks(rescale_img(img), bricks)
+    print(f'{len(bricks)} brick(s) found!')
+    show_img(detected)
