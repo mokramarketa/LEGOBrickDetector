@@ -84,8 +84,23 @@ def detect(frame):
     return detect_bricks(contours)
 
 if __name__ == "__main__":
+    '''
     img = cv.imread('./images/img3.jpg')
     bricks = detect(img)
     detected = draw_bricks(rescale_img(img), bricks)
     print(f'{len(bricks)} brick(s) found!')
     show_img(detected)
+    '''
+    capture = cv.VideoCapture('./videos/bricks_cropped.mp4')
+
+    while True:
+        ret, frame = capture.read()
+        
+        if ret:
+            bricks = detect(frame)
+            detected = draw_bricks(rescale_img(frame), bricks)    
+            cv.imshow('Video', detected)
+            if cv.waitKey(20) & 0xFF==ord('d'):
+                break            
+        else:
+            break
