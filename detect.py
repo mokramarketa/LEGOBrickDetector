@@ -2,9 +2,17 @@ import cv2 as cv
 import numpy as np
 from brick import Brick
 
+MIN_AREA = 500
+TARGET_WIDTH = 800
+S_THRESHOLD = 75
+V_THRESHOLD = 170
+BLACK = (0, 0, 0)
+RED = (0, 0, 255)
+
+
 def rescale_img(img):
     h, w = img.shape[:2]
-    width = 800
+    width = TARGET_WIDTH 
     scale = width / w
     height = int(h * scale)
 
@@ -28,8 +36,8 @@ def split_channels(img):
     return s, v
 
 def create_mask(s, v):
-    _, maskColor = cv.threshold(s, 75, 255, cv.THRESH_BINARY)
-    _, maskDark = cv.threshold(v, 170, 255, cv.THRESH_BINARY_INV)
+    _, maskColor = cv.threshold(s, S_THRESHOLD, 255, cv.THRESH_BINARY)
+    _, maskDark = cv.threshold(v, V_THRESHOLD, 255, cv.THRESH_BINARY_INV)
     mask = cv.bitwise_or(maskColor, maskDark)
     return mask
 
@@ -37,7 +45,7 @@ def clear_contours(contours):
     clear_contours = []
     for c in contours:
         area = cv.contourArea(c)
-        if (area > 500):
+        if (area > MIN_AREA):
             clear_contours.append(c)
     return clear_contours        
 
@@ -60,8 +68,8 @@ def detect_bricks(contours):
 
 def draw_bricks(img, bricks):
     for b in bricks:
-        cv.drawContours(img, b.box, 0, (255, 255, 255), 2)
-        cv.circle(img, b.center, 5, (0, 0, 255), -1)
+        cv.drawContours(img, b.box, 0, BLACK, 2)
+        cv.circle(img, b.center, 5, RED, -1)
 
     return img    
 
