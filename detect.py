@@ -33,13 +33,11 @@ def show_img(img):
 
 def split_channels(img):
     h,s,v = cv.split(img)
-    return s, v
+    return s
 
-def create_mask(s, v):
+def create_mask(s):
     _, maskColor = cv.threshold(s, S_THRESHOLD, 255, cv.THRESH_BINARY)
-    _, maskDark = cv.threshold(v, V_THRESHOLD, 255, cv.THRESH_BINARY_INV)
-    mask = cv.bitwise_or(maskColor, maskDark)
-    return mask
+    return maskColor
 
 def clear_contours(contours):
     clear_contours = []
