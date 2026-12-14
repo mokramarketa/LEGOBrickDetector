@@ -1,5 +1,6 @@
 import cv2 as cv 
 import numpy as np
+import math
 from brick import Brick
 
 MIN_AREA = 500
@@ -8,7 +9,7 @@ S_THRESHOLD = 75
 V_THRESHOLD = 170
 BLACK = (0, 0, 0)
 RED = (0, 0, 255)
-
+FOV = 180
 
 def rescale_img(img):
     h, w = img.shape[:2]
@@ -46,6 +47,12 @@ def clear_contours(contours):
         if (area > MIN_AREA):
             clear_contours.append(c)
     return clear_contours        
+
+def angle_to_brick(x):
+    f_x = (TARGET_WIDTH/2)/math.tan(FOV/2)
+    alpha = math.atan((x-(TARGET_WIDTH/2)/f_x))
+    degrees = math.degrees(alpha)
+    return degrees
 
 def detect_bricks(contours):
     bricks = []
