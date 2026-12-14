@@ -9,7 +9,7 @@ S_THRESHOLD = 75
 V_THRESHOLD = 170
 BLACK = (0, 0, 0)
 RED = (0, 0, 255)
-FOV = 180
+FOV = 90
 
 def rescale_img(img):
     h, w = img.shape[:2]
@@ -49,8 +49,8 @@ def clear_contours(contours):
     return clear_contours        
 
 def angle_to_brick(x):
-    f_x = (TARGET_WIDTH/2)/math.tan(FOV/2)
-    alpha = math.atan((x-(TARGET_WIDTH/2)/f_x))
+    f_x = (TARGET_WIDTH/2)/math.tan(math.radians(FOV)/2)
+    alpha = math.atan((x-(TARGET_WIDTH/2))/f_x)
     degrees = math.degrees(alpha)
     return degrees
 
@@ -67,7 +67,9 @@ def detect_bricks(contours):
     
         area = cv.contourArea(c)
 
-        bricks.append(Brick((cx, cy), bottom, area, [box]))
+        angle = angle_to_brick(cx)
+
+        bricks.append(Brick((cx, cy), bottom, area, [box], round(angle)))
         
     return bricks
 
@@ -75,15 +77,15 @@ def draw_bricks(img, bricks):
     for b in bricks:
         cv.drawContours(img, b.box, 0, BLACK, 2)
         cv.circle(img, b.center, 5, RED, -1)
-
+        cv.putText(img, str(b.angle) , b.center , cv.FONT_HERSHEY_TRIPLEX, 1.0, (170,0,0), 1)
     return img    
 
 def detect(frame):    
     small = rescale_img(frame)
     blur = blur_img(small)
     hsv = convert_to_HSV(blur)
-    s, v = split_channels(hsv)
-    mask = create_mask(s, v)
+    s = split_channels(hsv)
+    mask = create_mask(s)
     contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     contours = clear_contours(contours)
     return detect_bricks(contours)
