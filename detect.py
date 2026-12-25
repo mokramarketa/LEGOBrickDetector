@@ -1,116 +1,99 @@
-import cv2 as cv 
+import cv2 as cv
 import numpy as np
 import math
 from brick import Brick
 
-MIN_AREA = 500
-TARGET_WIDTH = 800
-S_THRESHOLD = 75
-V_THRESHOLD = 170
+# Image processing
+TARGET_WIDTH = 800      # width in px every frame is resized to
+MIN_AREA = 500          # minimal contour area in px to count as a brick
+S_THRESHOLD = 75        # saturation threshold separating bricks from the floor
+
+# Camera
+FOV = 53.5              # horizontal field of view in degrees (Pi Camera v1)
+
+# Drawing
 BLACK = (0, 0, 0)
 RED = (0, 0, 255)
-FOV = 90
 
 def rescale_img(img):
     h, w = img.shape[:2]
-    width = TARGET_WIDTH 
-    scale = width / w
-    height = int(h * scale)
+    if w == TARGET_WIDTH:
+        return img
 
-    dimensions = (width, height)
+    scale = TARGET_WIDTH / w
+    dimensions = (TARGET_WIDTH, int(h * scale))
 
     return cv.resize(img, dimensions, interpolation=cv.INTER_AREA)
 
 def blur_img(img):
-    return cv.GaussianBlur(img, (7,7), 0)
+    return cv.GaussianBlur(img, (7, 7), 0)
 
 def convert_to_HSV(img):
     return cv.cvtColor(img, cv.COLOR_BGR2HSV)
 
-def show_img(img):
-    cv.imshow('Blocks', img)
-    cv.waitKey(0)
-    cv.destroyAllWindows()
-
-def split_channels(img):
-    h,s,v = cv.split(img)
-    return s
+def get_saturation(hsv):
+    return hsv[:, :, 1]
 
 def create_mask(s):
-    _, maskColor = cv.threshold(s, S_THRESHOLD, 255, cv.THRESH_BINARY)
-    return maskColor
+    _, mask = cv.threshold(s, S_THRESHOLD, 255, cv.THRESH_BINARY)
+    return mask
 
 def clear_contours(contours):
-    clear_contours = []
-    for c in contours:
-        area = cv.contourArea(c)
-        if (area > MIN_AREA):
-            clear_contours.append(c)
-    return clear_contours        
+    return [c for c in contours if cv.contourArea(c) > MIN_AREA]
 
-def angle_to_brick(x):
-    f_x = (TARGET_WIDTH/2)/math.tan(math.radians(FOV)/2)
-    alpha = math.atan((x-(TARGET_WIDTH/2))/f_x)
-    degrees = math.degrees(alpha)
-    return degrees
+def angle_to_brick(x, width):
+    '''Horizontal angle in degrees to pixel column x; negative = left, positive = right.'''
+    f_x = (width / 2) / math.tan(math.radians(FOV) / 2)
+    alpha = math.atan((x - width / 2) / f_x)
+    return math.degrees(alpha)
 
-def detect_bricks(contours):
+def detect_bricks(contours, width):
     bricks = []
     for c in contours:
         loc = cv.minAreaRect(c)
-        box = cv.boxPoints(loc)
-        box = np.int32(box)
+        box = np.int32(cv.boxPoints(loc))
 
         cx, cy = int(loc[0][0]), int(loc[0][1])
-
-        bottom = tuple(c[c[:, :, 1].argmax()][0])
-    
+        bottom = tuple(int(v) for v in c[c[:, :, 1].argmax()][0])
         area = cv.contourArea(c)
+        angle = angle_to_brick(cx, width)
 
-        angle = angle_to_brick(cx)
+        bricks.append(Brick((cx, cy), bottom, area, box, angle))
 
-        bricks.append(Brick((cx, cy), bottom, area, [box], round(angle)))
-        
     return bricks
+
+def get_nearest(bricks):
+    '''The camera looks forward and down, so the lowest brick in the image is the nearest.'''
+    if not bricks:
+        return None
+    return max(bricks, key=lambda b: b.bottom[1])
 
 def draw_bricks(img, bricks):
     for b in bricks:
-        cv.drawContours(img, b.box, 0, BLACK, 2)
+        cv.drawContours(img, [b.box], 0, BLACK, 2)
         cv.circle(img, b.center, 5, RED, -1)
-        cv.putText(img, str(b.angle) , b.center , cv.FONT_HERSHEY_TRIPLEX, 1.0, (170,0,0), 1)
-    return img    
+        cv.putText(img, str(round(b.angle)), b.center, cv.FONT_HERSHEY_TRIPLEX, 1.0, BLACK, 1)
+    return img
 
-def detect(frame):    
+def detect(frame):
+    '''Detect bricks in a BGR frame. Coordinates refer to the frame rescaled by rescale_img.'''
     small = rescale_img(frame)
     blur = blur_img(small)
     hsv = convert_to_HSV(blur)
-    s = split_channels(hsv)
+    s = get_saturation(hsv)
     mask = create_mask(s)
     contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     contours = clear_contours(contours)
-    return detect_bricks(contours)
+    return detect_bricks(contours, small.shape[1])
+
+def show_img(img):
+    cv.imshow('Bricks', img)
+    cv.waitKey(0)
+    cv.destroyAllWindows()
 
 if __name__ == "__main__":
-    '''
     img = cv.imread('./images/img3.jpg')
     bricks = detect(img)
     detected = draw_bricks(rescale_img(img), bricks)
     print(f'{len(bricks)} brick(s) found!')
     show_img(detected)
-    '''
-    capture = cv.VideoCapture('./videos/bricks_cropped.mp4')
-
-    while True:
-        ret, frame = capture.read()
-        
-        if ret:
-            bricks = detect(frame)
-            detected = draw_bricks(rescale_img(frame), bricks)    
-            cv.imshow('Video', detected)
-            if cv.waitKey(20) & 0xFF==ord('d'):
-                break            
-        else:
-            break
-
-    capture.release()
-    cv.destroyAllWindows()     
